@@ -4,6 +4,7 @@
 
 import asyncio
 from pyrogram import enums, filters, types
+from pyrogram.errors import RPCError
 
 from anony import app, config, db, lang
 from anony.helpers import buttons, utils
@@ -43,7 +44,7 @@ async def start(_, message: types.Message):
             reply_markup=key,
             quote=not private,
         )
-    except Exception as e:
+    except (OSError, RPCError, ValueError) as e:
         print(f"Rasm yuborishda xato: {e}")
         await message.reply_text(
             text=_text,

@@ -7,6 +7,7 @@ import time
 import psutil
 
 from pyrogram import filters, types
+from pyrogram.errors import RPCError
 from anony import app, anon, boot, config, lang
 from anony.helpers import buttons
 
@@ -19,17 +20,23 @@ async def _ping(_, m: types.Message):
     get_time = lambda s: (lambda r: (f"{r[-1]}, " if r[-1][:-4] != "0" else "") + ":".join(reversed(r[:-1])))([f"{v}{u}" for v, u in zip([s%60, (s//60)%60, (s//3600)%24, s//86400], ["s", "m", "h", "days"])])
     uptime = get_time(int(time.time() - boot))
     latency = round((time.time() - start) * 1000, 2)
-    await sent.edit_media(
-        media=types.InputMediaPhoto(
-            media=config.PING_IMG,
-            caption=m.lang["ping_pong"].format(
-                latency,
-                uptime,
-                psutil.cpu_percent(interval=0),
-                psutil.virtual_memory().percent,
-                psutil.disk_usage("/").percent,
-                await anon.ping(),
-            )
-        ),
-        reply_markup=buttons.ping_markup(m.lang["support"]),
+    text = m.lang["ping_pong"].format(
+        latency,
+        uptime,
+        psutil.cpu_percent(interval=0),
+        psutil.virtual_memory().percent,
+        psutil.disk_usage("/").percent,
+        await anon.ping(),
     )
+    markup = buttons.ping_markup(m.lang["support"])
+    try:
+        await sent.edit_media(
+            media=types.InputMediaPhoto(
+                media=config.PING_IMG,
+                caption=text,
+            ),
+            reply_markup=markup,
+        )
+    except (OSError, RPCError, ValueError) as e:
+        print(f"Ping rasmi yuborishda xato: {e}")
+        await sent.edit_text(text, reply_markup=markup)

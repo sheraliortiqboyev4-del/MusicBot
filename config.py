@@ -1,7 +1,20 @@
 from os import getenv
+from pathlib import Path
 from dotenv import load_dotenv
 
 load_dotenv()
+
+
+def image_source(name: str, default: str) -> str:
+    source = getenv(name) or default
+    if source.startswith(("http://", "https://")):
+        return source
+
+    path = Path(source).expanduser()
+    if not path.is_absolute():
+        path = Path(__file__).resolve().parent / path
+    return str(path)
+
 
 class Config:
     def __init__(self):
@@ -38,8 +51,8 @@ class Config:
             if url and "batbin.me" in url
         ]
         self.DEFAULT_THUMB = getenv("DEFAULT_THUMB", "https://te.legra.ph/file/3e40a408286d4eda24191.jpg")
-        self.PING_IMG = getenv("PING_IMG", "https://t.me/musicbotlog/118")
-        self.START_IMG = getenv("START_IMG", "https://t.me/musicbotlog/119")
+        self.PING_IMG = image_source("PING_IMG", "assets/ping.png")
+        self.START_IMG = image_source("START_IMG", "assets/start.png")
 
     def check(self):
         missing = [
